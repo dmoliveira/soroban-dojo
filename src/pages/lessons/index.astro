@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StudioHero from '../../components/StudioHero.astro';
+import LibraryBrowser from '../../components/LibraryBrowser.astro';
 import { LEVELS } from '../../lib/constants';
 
 const lessons = (await getCollection('lessons')).sort((a, b) => a.data.id.localeCompare(b.data.id));
@@ -17,12 +18,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <StudioHero
     eyebrow="Lessons"
     title="Learn in order, then practice"
-    summary="Need the full path from first beads through multiplication, division, worksheets, and mental practice? Open the curriculum map first, then move lesson by lesson."
-    stats={[
-      { label: 'Use this for', value: 'Core concept study' },
-      { label: 'Best companion', value: 'Matching worksheet' },
-      { label: 'Best next move', value: 'Practice after reading' },
-    ]}
+    summary="Start with bead positions or find the skill you want to review."
+    stats={[]}
     actions={[
       ...(firstLesson ? [{ href: `${base}lessons/${firstLesson.id}`, label: 'Open the first lesson' }] : []),
       { href: `${base}curriculum`, label: 'Open curriculum map', secondary: true },
@@ -32,21 +29,19 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <section class="panel content-prose lessons-library-panel">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Lesson library</p>
-        <h2>Browse by level, then by lesson</h2>
+        <h2>Lesson library</h2>
       </div>
-      <p class="muted">Choose the current band first, then pick one lesson inside it so the next step stays obvious.</p>
     </div>
+    <LibraryBrowser kind="lesson" levels={lessonGroups.map(group => group.id)}>
     <div class="card-grid lessons-level-grid">
       {lessonGroups.map((group) => (
-        <article class="panel route-card lessons-level-card">
+        <article data-level={group.id} class="panel route-card lessons-level-card">
           <p class="eyebrow">{group.id}</p>
           <h3>{group.name}</h3>
           <p>{group.focus}</p>
           <ul class="list-clean compact-library">
-            {group.lessons.map((lesson, index) => (
-              <li class="library-card-item">
-                <p class="eyebrow">{index === 0 ? 'Start here' : 'Then continue'}</p>
+            {group.lessons.map((lesson) => (
+              <li class="library-card-item" data-skill={lesson.data.skill}>
                 <strong>{lesson.data.title}</strong>
                 <div class="meta-row">
                   <span>{lesson.data.skill}</span>
@@ -54,7 +49,6 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
                 </div>
                 <p>{lesson.data.summary}</p>
                 <div class="route-card-footer">
-                  <span class="muted small">Best next step: read, then practice once</span>
                   <a class="library-action-link" href={`${base}lessons/${lesson.id}`} aria-label={`Open lesson: ${lesson.data.title}`}>Open lesson →</a>
                 </div>
               </li>
@@ -63,6 +57,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         </article>
       ))}
     </div>
+    </LibraryBrowser>
   </section>
 
   <style>

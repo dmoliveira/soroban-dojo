@@ -17,7 +17,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         <div class="content-prose">
           <p class="eyebrow">Soroban Dojo · calm learning</p>
           <h1>Choose one clear route. Begin with one small win.</h1>
-          <p>A calm studio for children and adults: choose a route, read one lesson, then try one exercise.</p>
+          <p>Learn to read the Japanese abacus, move the beads, and solve sums in your head. Each lesson pairs a demonstration with a short exercise.</p>
           <div class="hero-actions home-hero-actions">
             <a class="button" href={`${base}start-here`}>Take the best next step</a>
             <a class="button button-secondary" href={`${base}practice`}>Start focused practice</a>
@@ -27,9 +27,9 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       <ContinuityNextAction surface="home" />
     </div>
     <div class="home-studio-stats">
-      <article class="subtle-panel home-studio-stat"><span>Best first step</span><strong>Start here</strong></article>
-      <article class="subtle-panel home-studio-stat"><span>Best default pace</span><strong>One short session</strong></article>
-      <article class="subtle-panel home-studio-stat"><span>Privacy</span><strong>Progress stays local</strong></article>
+      <a class="subtle-panel home-studio-stat" href={`${base}lessons?level=L0`}><span>New to soroban?</span><strong>Learn the beads →</strong></a>
+      <a class="subtle-panel home-studio-stat" href={`${base}exercises`}><span>Review a skill</span><strong>Find an exercise →</strong></a>
+      <a class="subtle-panel home-studio-stat" href={`${base}privacy`}><span>Privacy</span><strong>How progress stays local →</strong></a>
     </div>
   </section>
 
@@ -39,7 +39,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         <p class="eyebrow">Choose your path</p>
         <h2>Pick the route that fits the learner first</h2>
       </div>
-      <p class="muted">This is the clearest way to begin. Once the route feels right, you can add lessons, practice, and worksheets without losing focus.</p>
+      <p class="muted">Choose guided sessions for children or independent practice for adults.</p>
     </div>
     <PathCards />
   </section>
@@ -47,8 +47,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <section class="split-grid home-secondary-tools">
     <article class="panel">
       <p class="eyebrow">Other ways to train</p>
-      <h2>Keep extra tools below the main path</h2>
-      <p>Use these when they serve the next lesson, not before. This keeps the home page calm while still making the full dojo easy to reach.</p>
+      <h2>Practice on paper or on screen</h2>
+      <p>Print a worksheet for offline practice or try a short drill between lessons.</p>
       <div class="button-row button-row-compact">
         <a class="button button-secondary" href={`${base}worksheets`}>Print a worksheet</a>
         <a class="button button-secondary" href={`${base}daily-drills`}>Open daily drills</a>
@@ -57,8 +57,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     </article>
     <article class="panel">
       <p class="eyebrow">Plan your rhythm</p>
-      <h2>Keep practice steady, not crowded</h2>
-      <p>Use the study plan, progress page, or curriculum map after the route and first session already make sense.</p>
+      <h2>Plan your next session</h2>
+      <p>Review your recent work, choose a goal and see where it fits in the curriculum.</p>
       <div class="button-row button-row-compact">
         <a class="button button-secondary" href={`${base}study-plan`}>Use the study plan</a>
         <a class="button button-secondary" href={`${base}progress`}>See progress</a>
@@ -83,7 +83,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       background-size: cover;
       background-position: center bottom;
     }
-    .home-studio-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,0.65fr); gap:1rem; align-items:start; }
+    .home-studio-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,0.85fr); gap:1rem; align-items:center; }
     .home-studio-brand { display:flex; gap:1rem; align-items:flex-start; }
     .home-studio-brand .content-prose { gap:.6rem; }
     .home-studio-brand .content-prose > * { margin:0; }
@@ -92,7 +92,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     .home-studio-mark img { width:3.25rem; height:3.25rem; }
     .home-hero-actions { margin-top: 0.5rem; }
     .home-studio-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.85rem; }
-    .home-studio-stat { display:grid; gap:0.35rem; }
+    .home-studio-stat { display:grid; gap:0.35rem; color:inherit; text-decoration:none; }
+    .home-studio-stat:hover strong { text-decoration:underline; }
     .home-studio-stat span { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent); }
     .home-secondary-tools { margin-top: 0; }
     @media (max-width: 900px) {

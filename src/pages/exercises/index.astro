@@ -2,11 +2,14 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StudioHero from '../../components/StudioHero.astro';
+import LibraryBrowser from '../../components/LibraryBrowser.astro';
+import { LEVELS } from '../../lib/constants';
 
 const exercises = (await getCollection('exercises')).sort((a, b) => a.data.id.localeCompare(b.data.id));
 const firstExercise = exercises[0] ?? null;
-const levelOrder = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5'];
-const groupedExercises = levelOrder.map((level) => ({ level, items: exercises.filter((entry) => entry.data.level === level) })).filter((group) => group.items.length);
+const groupedExercises = LEVELS.map(({ id, name }) => ({
+  level: id, name, items: exercises.filter((entry) => entry.data.level === id),
+})).filter((group) => group.items.length);
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 ---
 
@@ -14,12 +17,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <StudioHero
     eyebrow="Exercise library"
     title="Attempt first. Then compare."
-    summary="Use these like a skill ladder: concept checks first, then rhythm drills, then challenge-style review inside practice and worksheets."
-    stats={[
-      { label: 'Best use', value: 'Single focused checks' },
-      { label: 'Best follow-up', value: 'Practice or worksheet' },
-      { label: 'Tone', value: 'Attempt first' },
-    ]}
+    summary="Choose a skill from your last lesson. Try the exercise before checking the hint."
+    stats={[]}
     actions={[
       ...(firstExercise ? [{ href: `${base}exercises/${firstExercise.id}`, label: 'Open the first exercise' }] : []),
       { href: `${base}lessons`, label: 'Back to lessons', secondary: true },
@@ -29,27 +28,24 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <section class="panel exercises-library-panel">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Exercise library</p>
-        <h2>Browse by level</h2>
+        <h2>Find an exercise</h2>
       </div>
-      <p class="muted">Pick the current level, attempt one clean check, then return to broader practice only if you still need repetition.</p>
     </div>
+    <LibraryBrowser kind="exercise" levels={groupedExercises.map(group => group.level)}>
     <div class="content-prose">
       {groupedExercises.map((group) => (
-        <section>
-          <h2>{group.level}</h2>
-          <ul class="list-clean compact-library">
+        <section data-level={group.level}>
+          <h3>{group.level} · {group.name}</h3>
+          <ul class="list-clean compact-library exercise-grid">
             {group.items.map((exercise) => (
-              <li class="library-card-item">
+              <li class="library-card-item" data-skill={exercise.data.skill}>
                 <strong>{exercise.data.title}</strong>
                 <div class="meta-row">
                   <span>{exercise.data.level}</span>
                   <span>{exercise.data.skill}</span>
                   <span>Difficulty {exercise.data.difficulty}</span>
                 </div>
-                <p>{exercise.data.hint}</p>
                 <div class="route-card-footer">
-                  <span class="muted small">Best next step: use this after one lesson read-through</span>
                   <a class="library-action-link" href={`${base}exercises/${exercise.id}`} aria-label={`Open exercise: ${exercise.data.title}`}>Open exercise →</a>
                 </div>
               </li>
@@ -58,6 +54,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         </section>
       ))}
     </div>
+    </LibraryBrowser>
   </section>
 
+  <style>
+    .exercise-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  </style>
 </BaseLayout>

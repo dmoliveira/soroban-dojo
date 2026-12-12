@@ -42,14 +42,14 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       )}
     </div>
   </div>
-  <div class="studio-hero-stats">
+  {stats.length > 0 && <div class="studio-hero-stats">
     {stats.map((stat) => (
       <article class="subtle-panel studio-hero-stat">
         <span>{stat.label}</span>
         <strong>{stat.value}</strong>
       </article>
     ))}
-  </div>
+  </div>}
 </section>
 
 <style>
@@ -62,6 +62,9 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     background-position: center bottom;
   }
   .studio-hero-brand { display:flex; gap:1rem; align-items:flex-start; }
+  .studio-hero-brand .content-prose { gap: .65rem; }
+  .studio-hero-brand .content-prose > * { margin: 0; }
+  .studio-hero-brand h1 { line-height: 1.15; }
   .studio-hero-mark { width:4.5rem; height:4.5rem; border-radius:1.5rem; background:color-mix(in srgb, var(--panel-raised) 80%, transparent); display:grid; place-items:center; box-shadow:0 12px 32px color-mix(in srgb, var(--accent) 12%, transparent); flex:0 0 auto; }
   .studio-hero-mark img { width:3.25rem; height:3.25rem; }
   .studio-hero-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem; }
