@@ -1,6 +1,6 @@
 ---
 import { numberToKanji } from '../lib/japanese';
-import { normalizeStepTimeline, numberToSorobanState, rodStateToDigit } from '../lib/soroban.js';
+import { digitToRodState, normalizeStepTimeline } from '../lib/soroban.js';
 
 interface Props {
   value: number;
@@ -10,44 +10,158 @@ interface Props {
 
 const { value, label = 'Soroban visual', stepValues = [] } = Astro.props;
 
-const renderValue = (input: number) => numberToSorobanState(input).rods.map((state, index, rods) => ({
-  key: `${input}-${index}`,
-  digit: rodStateToDigit(state),
-  position: rods.length - index,
-  upperActive: state.upperActive,
-  lowerActive: state.lowerActive,
-}));
-
 const stepSeries = normalizeStepTimeline(stepValues, value);
+const places = ['Ones', 'Tens', 'Hundreds', 'Thousands'];
+const width = String(Math.max(...stepSeries)).length;
+const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodState(Number(digit)));
 ---
 
-<section class="soroban-visual panel">
+<section class="soroban-visual panel" data-value={value} data-label={label}>
   <div class="section-head">
     <div>
-      <p class="eyebrow">Reusable visual engine</p>
+      <p class="eyebrow">Worked example</p>
       <h2>{label}</h2>
     </div>
-    <span class="badge">Value {value} · {numberToKanji(value)}</span>
+    <span class="badge" data-readout>Value {value} · {numberToKanji(value)}</span>
   </div>
   <div class="soroban-board" role="img" aria-label={`${label}: value ${value}`}>
-    {renderValue(value).map((rod) => (
+    {rods.map((rod, i) => (
       <div class="rod" aria-hidden="true">
-        <div class:list={["bead", "upper", rod.upperActive && 'active']} />
+        <span class="place">{places[width-i-1]}</span>
+        <button type="button" disabled class:list={["bead", "upper", rod.upperActive && 'active']} aria-label={`${places[width-i-1]}: five bead`} />
         <div class="beam" />
         {Array.from({ length: 4 }, (_, index) => (
-          <div class:list={["bead", "lower", index < rod.lowerActive && 'active']} />
+          <button type="button" disabled class:list={["bead", "lower", index < rod.lowerActive && 'active']} aria-label={`${places[width-i-1]}: lower bead ${index+1}`} />
         ))}
+        <strong class="digit">{String(value).padStart(width, '0')[i]}</strong>
       </div>
     ))}
   </div>
   {stepSeries.length > 1 && (
     <div class="step-series">
       {stepSeries.map((stepValue, index) => (
-        <div class="step-card">
-          <p class="eyebrow">Step {index + 1}</p>
+        <button type="button" class="step-card" disabled data-step={stepValue} aria-pressed={index === stepSeries.length - 1}>
+          <span class="eyebrow">Step {index + 1}</span>
           <strong>{stepValue}</strong>
-        </div>
+        </button>
       ))}
     </div>
   )}
+  <div class="bead-tools" hidden>
+    <p role="status"></p>
+    <div class="button-row">
+      <button class="button" type="button" data-try>Build it yourself</button>
+      <button class="button button-secondary" type="button" data-undo hidden>Undo</button>
+      <button class="button button-secondary" type="button" data-show hidden>Show example</button>
+    </div>
+  </div>
 </section>
+
+<style>
+  .soroban-board { justify-content: center; gap: clamp(.5rem, 4vw, 2rem); padding: .8rem .3rem; flex-wrap: nowrap; }
+  .rod { position: relative; gap: 3px; min-width: 0; width: 4.6rem; }
+  .rod::before { content: ''; position: absolute; inset: 12% auto; width: 3px; background: var(--line); }
+  .place { font-size: .76rem; font-weight: 600; }
+  .beam, .bead { position: relative; width: min(3.25rem, 98%); }
+  .bead { height: 1.85rem; padding: 0; transition: transform .18s; }
+  .bead:enabled, .step-card:enabled { cursor: pointer; }
+  .bead.upper { margin-bottom: .6rem; }
+  .bead.upper.active { transform: translateY(.6rem); }
+  .bead.lower:not(.active) { transform: translateY(.6rem); }
+  .digit { margin-top: .68rem; font-size: 1.2rem; }
+  .step-series { gap: .4rem; }
+  .step-card { flex: 1; display: grid; justify-items: center; color: var(--ink); font: inherit; min-width: 4.2rem; padding: .55rem .25rem; }
+  .step-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
+  .bead-tools .button { padding: .54rem .85rem; font-size: .91rem; }
+  @media print { .bead-tools { display: none; } }
+</style>
+
+<script>
+  import { numberToKanji } from '../lib/japanese';
+  import { digitToRodState, pressLowerBead, rodStateToDigit, toggleUpperBead } from '../lib/soroban.js';
+
+  for (const panel of document.querySelectorAll<HTMLElement>('.soroban-visual[data-value]')) {
+    const board = panel.querySelector<HTMLElement>('.soroban-board')!;
+    const rods = Array.from(board.querySelectorAll<HTMLElement>('.rod'));
+    const steps = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-step]'));
+    const tools = panel.querySelector<HTMLElement>('.bead-tools')!;
+    const status = tools.querySelector<HTMLElement>('[role=status]')!;
+    const build = tools.querySelector<HTMLButtonElement>('[data-try]')!;
+    const undo = tools.querySelector<HTMLButtonElement>('[data-undo]')!;
+    const show = tools.querySelector<HTMLButtonElement>('[data-show]')!;
+    let active = steps.at(-1);
+    let target = Number(panel.dataset.value);
+    let editing = false;
+    let value = target;
+    const history: number[] = [];
+
+    function paint(next: number) {
+      value = next;
+      const digits = String(value).padStart(rods.length, '0');
+      rods.forEach((rod, i) => {
+        const state = digitToRodState(Number(digits[i]));
+        rod.setAttribute('aria-hidden', String(!editing));
+        rod.querySelector('strong')!.textContent = digits[i];
+        rod.querySelectorAll('button').forEach((bead, j) => {
+          const on = j === 0 ? state.upperActive : j <= state.lowerActive;
+          bead.disabled = !editing;
+          bead.classList.toggle('active', on);
+          bead.setAttribute('aria-pressed', String(on));
+        });
+      });
+      board.setAttribute('role', editing ? 'group' : 'img');
+      board.setAttribute('aria-label', `${panel.dataset.label}: value ${value}`);
+      panel.querySelector('[data-readout]')!.textContent = `Value ${value} · ${numberToKanji(value)}`;
+      steps.forEach(step => step.setAttribute('aria-pressed', String(step === active)));
+      undo.hidden = show.hidden = !editing;
+      undo.disabled = history.length === 0;
+      build.textContent = editing ? 'Clear beads' : 'Build it yourself';
+      if (editing) {
+        status.textContent = value === target ? `Correct! You built ${target}.` :
+          `Build ${target}. Current value: ${value}. Tap the upper bead for five, or a lower bead for one to four.`;
+      } else {
+        const hint = steps.length > 1 ? 'Select any step to replay it. ' : '';
+        status.textContent = `${hint}Only beads touching the beam count. ${value} = ${Array.from(digits, (d, i) => `${d} × ${10 ** (digits.length-i-1)}`).join(' + ')}.`;
+      }
+    }
+
+    function example() {
+      editing = false;
+      history.length = 0;
+      paint(target);
+    }
+    steps.forEach(step => {
+      step.disabled = false;
+      step.onclick = () => {
+        active = step;
+        target = Number(step.dataset.step);
+        example();
+      };
+    });
+    build.onclick = () => {
+      if (editing && value) history.push(value);
+      editing = true;
+      paint(0);
+      board.querySelector('button')!.focus();
+    };
+    show.onclick = () => { example(); build.focus(); };
+    undo.onclick = () => {
+      paint(history.pop() ?? 0);
+      if (undo.disabled) build.focus();
+    };
+    rods.forEach((rod, i) => {
+      const place = 10 ** (rods.length - i - 1);
+      rod.querySelectorAll('button').forEach((bead, j) => {
+        bead.onclick = () => {
+          const digit = Math.floor(value / place) % 10;
+          const state = digitToRodState(digit);
+          const next = j === 0 ? toggleUpperBead(state) : pressLowerBead(state, j);
+          history.push(value);
+          paint(value + (rodStateToDigit(next) - digit) * place);
+        };
+      });
+    });
+    tools.hidden = false;
+    example();
+  }
+</script>

@@ -36,6 +36,15 @@ test('worked soroban visuals preserve authored chronology', async ({ page }) => 
   await expect(page.locator('.step-card strong')).toHaveText(['24', '31', '32']);
   await expect(page.locator('.soroban-board')).toHaveAttribute('role', 'img');
   await expect(page.locator('.soroban-board .rod').first()).toHaveAttribute('aria-hidden', 'true');
+  await page.getByRole('button', { name: 'Step 1 24' }).click();
+  await page.getByRole('button', { name: 'Build it yourself' }).click();
+  await page.getByRole('button', { name: 'Tens: lower bead 2' }).press('Space');
+  await page.getByRole('button', { name: 'Ones: lower bead 4' }).click();
+  await expect(page.locator('.bead-tools')).toContainText('Correct! You built 24.');
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('.bead-tools')).toContainText('Current value: 20');
+  await page.getByRole('button', { name: 'Show example' }).click();
+  await expect(page.locator('.soroban-board')).toHaveAccessibleName(/value 24$/);
 });
 
 test('weekly study plan adapts to multiplication weakness', async ({ page }) => {
