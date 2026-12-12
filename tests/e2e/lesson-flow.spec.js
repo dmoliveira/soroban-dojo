@@ -72,6 +72,28 @@ test('worked soroban visuals preserve authored chronology', async ({ page }) => 
   await expect(page.locator('.soroban-board')).toHaveAccessibleName(/value 24$/);
 });
 
+test('practice a full example and retry from the previous correct value', async ({ page }) => {
+  await page.goto('lessons/l3/mixed-two-digit-fluency');
+  await page.getByRole('button', { name: 'Practice all steps' }).click();
+  for (const step of [1, 2, 3]) {
+    await expect(page.locator('.bead-tools')).toContainText(`Step ${step} of 3`);
+    if (step === 2) {
+      await page.keyboard.press('Space');
+      await page.getByRole('button', { name: 'Retry step' }).click();
+      await expect(page.locator('.bead-tools')).toContainText('Current value: 24.');
+    }
+    for (let i = 0; i < 4 && await page.locator('[data-hint]').isVisible(); i++) {
+      await page.keyboard.press('h');
+      await page.keyboard.press('Space');
+    }
+    await expect(page.locator('.bead-tools')).toContainText('Correct!');
+    if (step < 3) await page.keyboard.press('n');
+  }
+  await expect(page.locator('.bead-tools')).toContainText('Sequence complete!');
+  await page.getByRole('button', { name: 'Practice all steps again' }).click();
+  await expect(page.locator('.bead-tools')).toContainText('Step 1 of 3. Build 24. Current value: 0.');
+});
+
 test('weekly study plan adapts to multiplication weakness', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('soroban-dojo:exercise-states', JSON.stringify({

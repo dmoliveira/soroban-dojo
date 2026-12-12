@@ -32,6 +32,7 @@ npm run build       # production static export
 npm run test:content-build # built content routes, sitemap URLs, and trusted lesson bootstrap
 npm run test:theme-build # production theme-bootstrap ordering
 npm run test:e2e    # local Chromium flow tests; starts Astro automatically
+PLAYWRIGHT_SERVER_MODE=preview npm run test:e2e # built site on port 4331; override with PLAYWRIGHT_PORT
 npm run test:e2e:release-smoke # narrow, no-retry release/privacy/base-path smoke
 ```
 
@@ -41,6 +42,7 @@ Use `npm run test:e2e:live` only for an explicit broad test of the deployed GitH
 
 - `start-here`, `assessments`, and `curriculum` for onboarding
 - `lessons`, `exercises`, `levels`, and audience paths for learning
+- **Practice all steps** on a worked example to carry the previous answer into each new step. Retry a step from that starting value. With a bead focused, press **H** for guidance or **N** to continue after a correct answer.
 - `practice`, `daily-drills`, `worksheets`, `mini-games`, and `boss-rounds` for training
 - `progress` and `study-plan` for local recommendations and review
 - `privacy`, `about`, `support`, and `releases` for project information

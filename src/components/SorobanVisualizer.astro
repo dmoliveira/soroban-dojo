@@ -51,12 +51,15 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     <p role="status"></p>
     <div class="button-row">
       <button class="button" type="button" data-try>Build it yourself</button>
+      {stepSeries.length > 1 && <button class="button button-secondary" type="button" data-sequence>Practice all steps</button>}
+      <button class="button button-secondary" type="button" data-retry-step hidden>Retry step</button>
       <button class="button button-secondary" type="button" data-hint hidden>Show next move</button>
       <button class="button button-secondary" type="button" data-undo hidden>Undo</button>
       <button class="button button-secondary" type="button" data-redo hidden>Redo</button>
       <button class="button" type="button" data-next-step hidden>Next step</button>
       <button class="button button-secondary" type="button" data-show hidden>Show example</button>
     </div>
+    <small class="muted" data-keys hidden>On a bead: arrows move, Space changes it, H gives a hint and N continues after a correct step. Ctrl or ⌘ + Z undoes.</small>
   </div>
 </section>
 
@@ -78,6 +81,8 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
   .step-card { flex: 1; display: grid; justify-items: center; color: var(--ink); font: inherit; min-width: 4.2rem; padding: .55rem .25rem; }
   .step-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
   .bead-tools .button { padding: .54rem .85rem; font-size: .91rem; }
+  .bead-tools [data-keys]:not([hidden]) { display: block; margin-top: .65rem; line-height: 1.5; }
+  .step-card.completed { background: var(--surface); border-color: var(--accent); }
   @media print { .bead-tools { display: none; } }
 </style>
 
@@ -92,6 +97,9 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     const tools = panel.querySelector<HTMLElement>('.bead-tools')!;
     const status = tools.querySelector<HTMLElement>('[role=status]')!;
     const build = tools.querySelector<HTMLButtonElement>('[data-try]')!;
+    const sequence = tools.querySelector<HTMLButtonElement>('[data-sequence]');
+    const retry = tools.querySelector<HTMLButtonElement>('[data-retry-step]')!;
+    const shortcuts = tools.querySelector<HTMLElement>('[data-keys]')!;
     const hint = tools.querySelector<HTMLButtonElement>('[data-hint]')!;
     const undo = tools.querySelector<HTMLButtonElement>('[data-undo]')!;
     const redo = tools.querySelector<HTMLButtonElement>('[data-redo]')!;
@@ -101,6 +109,12 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     let target = Number(panel.dataset.value);
     let editing = false;
     let value = target;
+    let startValue = 0;
+    let fullSequence = false;
+    let previousDigits = '';
+    let previousMode: boolean | undefined;
+    let suggested: HTMLButtonElement | undefined;
+    const readout = panel.querySelector<HTMLElement>('[data-readout]')!;
     const history: number[] = [];
     const future: number[] = [];
     const keys = rods.map(rod => Array.from(rod.querySelectorAll('button')));
@@ -112,7 +126,10 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
       value = next;
       const display = String(value).padStart(rods.length, '0');
       hint.hidden = !editing || value === target;
+      suggested?.classList.remove('suggested');
+      suggested = undefined;
       rods.forEach((rod, i) => {
+        if (previousMode === editing && previousDigits[i] === display[i]) return;
         const state = digitToRodState(Number(display[i]));
         rod.setAttribute('aria-hidden', String(!editing));
         digits[i].textContent = display[i];
@@ -120,15 +137,27 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
           const on = j === 0 ? state.upperActive : j <= state.lowerActive;
           bead.disabled = !editing;
           bead.tabIndex = editing && bead === cursor ? 0 : -1;
-          bead.classList.remove('suggested');
           bead.classList.toggle('active', on);
           bead.setAttribute('aria-pressed', String(on));
         });
       });
+      previousDigits = display;
+      previousMode = editing;
       board.setAttribute('role', editing ? 'group' : 'img');
       board.setAttribute('aria-label', `${panel.dataset.label}: value ${value}`);
-      panel.querySelector('[data-readout]')!.textContent = `Value ${value} · ${numberToKanji(value)}`;
-      steps.forEach(step => step.setAttribute('aria-pressed', String(step === active)));
+      readout.textContent = `Value ${value} · ${numberToKanji(value)}`;
+      const index = active ? steps.indexOf(active) : 0;
+      steps.forEach((step, i) => {
+        step.setAttribute('aria-pressed', String(step === active));
+        step.classList.toggle('completed', fullSequence && i < index);
+      });
+      shortcuts.hidden = !editing;
+      retry.hidden = !editing || !startValue;
+      retry.disabled = value === startValue;
+      if (sequence) {
+        sequence.hidden = editing && (value !== target || Boolean(following()));
+        sequence.textContent = editing ? 'Practice all steps again' : 'Practice all steps';
+      }
       undo.hidden = redo.hidden = show.hidden = !editing;
       undo.disabled = history.length === 0;
       redo.disabled = future.length === 0;
@@ -137,8 +166,10 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
       if (nextTarget) nextStep.textContent = `Continue to ${nextTarget} →`;
       build.textContent = editing ? 'Clear beads' : 'Build it yourself';
       if (editing) {
-        status.textContent = value === target ? `Correct! You built ${target}.` :
-          `Build ${target}. Current value: ${value}. ${value < target ? 'Add' : 'Subtract'} ${Math.abs(target-value)}. Use the upper bead for five or a lower bead for one to four. Arrow keys move between beads.`;
+        const progress = fullSequence ? `Step ${index + 1} of ${steps.length}. ` : '';
+        const finished = fullSequence && !following() ? ' Sequence complete!' : '';
+        status.textContent = progress + (value === target ? `Correct! You built ${target}.${finished}` :
+          `Build ${target}. Current value: ${value}. ${value < target ? 'Add' : 'Subtract'} ${Math.abs(target-value)}. Use the upper bead for five or a lower bead for one to four.`);
       } else {
         const hint = steps.length > 1 ? 'Select any step to replay it. ' : '';
         status.textContent = `${hint}Only beads touching the beam count. ${value} = ${Array.from(display, (d, i) => `${d} × ${10 ** (display.length-i-1)}`).join(' + ')}.`;
@@ -147,6 +178,8 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
 
     function example() {
       editing = false;
+      fullSequence = false;
+      startValue = 0;
       history.length = future.length = 0;
       paint(target);
     }
@@ -158,10 +191,24 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
       }
       paint(next);
     }
+    if (sequence) sequence.onclick = () => {
+      fullSequence = editing = true;
+      active = steps[0];
+      target = Number(active.dataset.step);
+      startValue = 0;
+      history.length = future.length = 0;
+      paint(0);
+      keys[0][0].focus();
+    };
+    retry.onclick = () => {
+      move(startValue);
+      keys[0][0].focus();
+    };
     nextStep.onclick = () => {
       const step = following();
       if (!step) return;
       active = step;
+      startValue = value;
       target = Number(step.dataset.step);
       history.length = future.length = 0;
       paint(value);
@@ -193,6 +240,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
         const motion = button.classList.contains('active') ? 'away from' : 'toward';
         status.textContent = `Build ${target}. ${button.getAttribute('aria-label')} — move ${motion} the beam. Press Space or tap the highlighted bead.`;
         button.classList.add('suggested');
+        suggested = button;
         button.focus();
         break;
       }
@@ -225,6 +273,14 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
             return;
           }
           if (ctrlKey || metaKey || event.altKey) return;
+          if (key.toLowerCase() === 'h' || key.toLowerCase() === 'n') {
+            const action = key.toLowerCase() === 'h' ? hint : nextStep;
+            if (!event.repeat && !action.hidden) {
+              event.preventDefault();
+              action.click();
+            }
+            return;
+          }
           if (key === 'Home' || key === 'End') {
             event.preventDefault();
             buttons[key === 'Home' ? 0 : buttons.length - 1].focus();
