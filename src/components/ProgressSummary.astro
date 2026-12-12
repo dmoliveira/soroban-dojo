@@ -124,6 +124,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 
 <script>
   // @ts-nocheck
+  import { browserStorage as localStorage } from '../lib/browser-storage.js';
   import { isBossComplete, normalizeBossCompletionRecord } from '../lib/boss-provenance.js';
   import { canonicalizeChallengeSession, isChallengeSessionOpaque } from '../lib/challenges.js';
   import { buildFocusedPracticeHref, buildFocusedWorksheetHref, formatReviewBasis, readReviewProfile, resolveReviewFocus, resolveWorksheetTarget, toBaseHref } from '../lib/learner-continuity.js';

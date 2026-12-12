@@ -55,6 +55,7 @@ const paths = Object.values(LEARNER_PATHS).sort((left, right) => (
 </section>
 
 <script>
+  import { browserStorage as localStorage } from '../lib/browser-storage.js';
   import {
     clearLearnerPath,
     learnerPathLabel,

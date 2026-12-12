@@ -51,6 +51,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     <p role="status"></p>
     <div class="button-row">
       <button class="button" type="button" data-try>Build it yourself</button>
+      <button class="button button-secondary" type="button" data-hint hidden>Show next move</button>
       <button class="button button-secondary" type="button" data-undo hidden>Undo</button>
       <button class="button button-secondary" type="button" data-redo hidden>Redo</button>
       <button class="button" type="button" data-next-step hidden>Next step</button>
@@ -67,6 +68,8 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
   .beam, .bead { position: relative; width: min(3.25rem, 98%); }
   .bead { height: 1.85rem; padding: 0; transition: transform .18s; }
   .bead:enabled, .step-card:enabled { cursor: pointer; }
+  .bead.suggested { outline: 3px dashed var(--ink); outline-offset: 3px; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { .bead { transition: none; } }
   .bead.upper { margin-bottom: .6rem; }
   .bead.upper.active { transform: translateY(.6rem); }
   .bead.lower:not(.active) { transform: translateY(.6rem); }
@@ -80,7 +83,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
 
 <script>
   import { numberToKanji } from '../lib/japanese';
-  import { digitToRodState, pressLowerBead, rodStateToDigit, toggleUpperBead } from '../lib/soroban.js';
+  import { digitToRodState, nextBead, pressLowerBead, rodStateToDigit, toggleUpperBead } from '../lib/soroban.js';
 
   for (const panel of document.querySelectorAll<HTMLElement>('.soroban-visual[data-value]')) {
     const board = panel.querySelector<HTMLElement>('.soroban-board')!;
@@ -89,6 +92,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     const tools = panel.querySelector<HTMLElement>('.bead-tools')!;
     const status = tools.querySelector<HTMLElement>('[role=status]')!;
     const build = tools.querySelector<HTMLButtonElement>('[data-try]')!;
+    const hint = tools.querySelector<HTMLButtonElement>('[data-hint]')!;
     const undo = tools.querySelector<HTMLButtonElement>('[data-undo]')!;
     const redo = tools.querySelector<HTMLButtonElement>('[data-redo]')!;
     const nextStep = tools.querySelector<HTMLButtonElement>('[data-next-step]')!;
@@ -100,18 +104,23 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     const history: number[] = [];
     const future: number[] = [];
     const keys = rods.map(rod => Array.from(rod.querySelectorAll('button')));
+    const digits = rods.map(rod => rod.querySelector('strong')!);
+    let cursor = keys[0][0];
     const following = () => active && steps[steps.indexOf(active) + 1];
 
     function paint(next: number) {
       value = next;
-      const digits = String(value).padStart(rods.length, '0');
+      const display = String(value).padStart(rods.length, '0');
+      hint.hidden = !editing || value === target;
       rods.forEach((rod, i) => {
-        const state = digitToRodState(Number(digits[i]));
+        const state = digitToRodState(Number(display[i]));
         rod.setAttribute('aria-hidden', String(!editing));
-        rod.querySelector('strong')!.textContent = digits[i];
+        digits[i].textContent = display[i];
         keys[i].forEach((bead, j) => {
           const on = j === 0 ? state.upperActive : j <= state.lowerActive;
           bead.disabled = !editing;
+          bead.tabIndex = editing && bead === cursor ? 0 : -1;
+          bead.classList.remove('suggested');
           bead.classList.toggle('active', on);
           bead.setAttribute('aria-pressed', String(on));
         });
@@ -132,7 +141,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
           `Build ${target}. Current value: ${value}. ${value < target ? 'Add' : 'Subtract'} ${Math.abs(target-value)}. Use the upper bead for five or a lower bead for one to four. Arrow keys move between beads.`;
       } else {
         const hint = steps.length > 1 ? 'Select any step to replay it. ' : '';
-        status.textContent = `${hint}Only beads touching the beam count. ${value} = ${Array.from(digits, (d, i) => `${d} × ${10 ** (digits.length-i-1)}`).join(' + ')}.`;
+        status.textContent = `${hint}Only beads touching the beam count. ${value} = ${Array.from(display, (d, i) => `${d} × ${10 ** (display.length-i-1)}`).join(' + ')}.`;
       }
     }
 
@@ -175,6 +184,19 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
       keys[0][0].focus();
     };
     show.onclick = () => { example(); build.focus(); };
+    hint.onclick = () => {
+      for (let i = 0; i < keys.length; i++) {
+        const place = 10 ** (keys.length - i - 1);
+        const bead = nextBead(Math.floor(value / place) % 10, Math.floor(target / place) % 10);
+        if (bead === null) continue;
+        const button = keys[i][bead];
+        const motion = button.classList.contains('active') ? 'away from' : 'toward';
+        status.textContent = `Build ${target}. ${button.getAttribute('aria-label')} — move ${motion} the beam. Press Space or tap the highlighted bead.`;
+        button.classList.add('suggested');
+        button.focus();
+        break;
+      }
+    };
     undo.onclick = () => {
       const focused = document.activeElement === undo;
       future.push(value);
@@ -190,6 +212,11 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     keys.forEach((buttons, i) => {
       const place = 10 ** (rods.length - i - 1);
       buttons.forEach((bead, j) => {
+        bead.onfocus = () => {
+          cursor.tabIndex = -1;
+          cursor = bead;
+          cursor.tabIndex = 0;
+        };
         bead.onkeydown = event => {
           const { key, ctrlKey, metaKey, shiftKey } = event;
           if ((ctrlKey || metaKey) && key.toLowerCase() === 'z') {
@@ -198,6 +225,11 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
             return;
           }
           if (ctrlKey || metaKey || event.altKey) return;
+          if (key === 'Home' || key === 'End') {
+            event.preventDefault();
+            buttons[key === 'Home' ? 0 : buttons.length - 1].focus();
+            return;
+          }
           const delta = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
           if (!(key in delta)) return;
           event.preventDefault();

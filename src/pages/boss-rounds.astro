@@ -255,6 +255,7 @@ const rounds = [
 
   <script>
     // @ts-nocheck
+    import { browserStorage as localStorage } from '../lib/browser-storage.js';
     import { bossProvenanceLabel, createBossProvenance, isBossComplete, normalizeBossCertificateRecord, normalizeBossCompletionRecord, normalizeBossProvenanceRecord, resolveBossProvenance } from '../lib/boss-provenance.js';
     import { STORAGE_KEYS, readStoredRecord, writeStoredJson } from '../lib/storage.js';
     import { ensureStorageCompatibility } from '../lib/storage-migrations.js';

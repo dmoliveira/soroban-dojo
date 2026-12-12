@@ -22,6 +22,24 @@ test('lesson mini-checks and completion reveal exact next moves', async ({ page 
   await expect(page).toHaveURL(/preset=multiplication-focus/);
 });
 
+test('bead coaching remains interactive when browser storage is denied', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+    get() { throw new DOMException('Blocked', 'SecurityError'); },
+  }));
+  await page.goto('lessons/l3/mixed-two-digit-fluency');
+  await expect(page.locator('#storage-compatibility-notice')).toContainText('storage is unavailable');
+  await page.getByRole('button', { name: 'Step 1 24' }).click();
+  await page.locator('[data-try]').click();
+  for (const expected of [0, 20]) {
+    await page.locator('[data-hint]').click();
+    await expect(page.locator('[data-readout]')).toContainText(`Value ${expected} ·`);
+    await expect(page.locator('.bead.suggested')).toBeFocused();
+    await page.keyboard.press('Space');
+  }
+  await expect(page.locator('.bead-tools')).toContainText('Correct! You built 24.');
+  await expect(page.locator('.bead[tabindex="0"]')).toHaveCount(1);
+});
+
 test('division lesson links into focused worksheet submodes', async ({ page }) => {
   await page.goto('lessons/l4/first-division-patterns');
 

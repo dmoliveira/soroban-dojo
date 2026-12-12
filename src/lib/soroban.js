@@ -36,6 +36,16 @@ export const pressLowerBead = (state, beadIndex) => {
   return { ...normalized, lowerActive: index <= normalized.lowerActive ? index - 1 : index };
 };
 
+// Index zero is the upper bead. Removing lower beads starts just beyond
+// the ones we want to keep next to the beam.
+export const nextBead = (digit, target) => {
+  const current = digitToRodState(digit);
+  const goal = digitToRodState(target);
+  if (current.upperActive !== goal.upperActive) return 0;
+  if (current.lowerActive === goal.lowerActive) return null;
+  return goal.lowerActive + Number(current.lowerActive > goal.lowerActive);
+};
+
 export const numberToSorobanState = (value) => {
   const numeric = Number(value);
   if (!Number.isInteger(numeric) || numeric < 0) throw new Error('Soroban values must be non-negative integers.');

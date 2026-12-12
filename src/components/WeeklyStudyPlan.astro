@@ -62,6 +62,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 
 <script>
   // @ts-nocheck
+  import { browserStorage as localStorage } from '../lib/browser-storage.js';
   import { formatReviewBasis, isUsableWeeklyPlan, readContinuitySnapshot, resolveReviewFocus, resolveWeeklyPlanTarget } from '../lib/learner-continuity.js';
   import { STORAGE_KEYS, firstIncompletePlanStep, readStoredJson, writeStoredJson } from '../lib/storage.js';
 

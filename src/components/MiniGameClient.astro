@@ -143,6 +143,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 
 <script>
   // @ts-nocheck
+  import { browserStorage as localStorage } from '../lib/browser-storage.js';
   import {
     MINI_GAME_DEFINITIONS,
     MINI_GAME_TIERS,

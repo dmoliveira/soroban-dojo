@@ -403,6 +403,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 
 <script>
   // @ts-nocheck
+  import { browserStorage as localStorage } from '../lib/browser-storage.js';
   import { CHALLENGE_DEFINITIONS, buildChallengeQuestions, canonicalizeChallengeSession, certifyChallengeQuestions, evaluateChallengeOutcome, formatChallengeOutcome, isChallengeSessionOpaque } from '../lib/challenges.js';
   import { buildContinuityRecommendation, formatReviewBasis, normalizeResumablePracticeSession, normalizeViewablePracticeSession, readContinuitySnapshot, readReviewProfile, resolveReviewFocus, resolveReviewTargetForLevel, targetForSkill, toBaseHref } from '../lib/learner-continuity.js';
   import { appendEvidenceEvent, claimMasteryItem, createAttemptEvidence, masteryClaimOwnedBy, normalizeAttemptEvidence, normalizeMasterySeenIndex, summarizeAttemptEvidence, upsertAttemptEvidence } from '../lib/mastery.js';

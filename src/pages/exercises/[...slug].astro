@@ -127,6 +127,7 @@ const bestFor = exercise.data.type === 'visual-check'
 
   <script>
     // @ts-nocheck
+    import { browserStorage as localStorage } from '../../lib/browser-storage.js';
     import { evaluateResponse } from '../../lib/evaluation.js';
     import { appendEvidenceEvent, claimMasteryItem, createAttemptEvidence, masteryClaimOwnedBy, normalizeMasterySeenIndex, summarizeAttemptEvidence, upsertAttemptEvidence } from '../../lib/mastery.js';
     import { STORAGE_KEYS, readStoredArray, readStoredJson, readStoredRecord, writeStoredJson } from '../../lib/storage.js';

@@ -1,6 +1,7 @@
 <div id="storage-compatibility-notice" class="storage-compatibility-notice" role="status" aria-live="polite" hidden></div>
 
 <script>
+  import { browserStorage as localStorage, storageUnavailable } from '../lib/browser-storage.js';
   import { COMPATIBILITY_STORAGE_KEYS, ensureStorageCompatibility } from '../lib/storage-migrations.js';
 
   const notice = document.getElementById('storage-compatibility-notice');
@@ -13,7 +14,10 @@
   const applyCompatibility = () => {
     const result = ensureStorageCompatibility(localStorage);
     document.documentElement.dataset.storageWritable = String(result.writable);
-    if (result.future) {
+    if (storageUnavailable) {
+      compatibilityNoticeActive = true;
+      showNotice('Browser storage is unavailable. You can practice on this page, but progress will not be saved.');
+    } else if (result.future) {
       compatibilityNoticeActive = true;
       showNotice('Newer Soroban Dojo progress was found. Saved progress is protected and read-only in this older page. You can practice in this tab, but changes will not be saved.');
     } else if (!result.writable) {
