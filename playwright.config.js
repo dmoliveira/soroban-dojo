@@ -21,6 +21,7 @@ export default defineConfig({
       : `${astroCli} dev --host 127.0.0.1 --port ${port}`,
     env: {
       ASTRO_DEV_BACKGROUND: '0',
+      ASTRO_PREVIEW_BACKGROUND: '0',
     },
     url: localBaseURL,
     reuseExistingServer: !process.env.CI,
