@@ -173,9 +173,10 @@ const bestFor = lesson.data.skill === 'abacus-orientation'
         <p class="eyebrow">Core idea</p>
         <p>{lesson.data.summary}</p>
         <div class="button-row">
-          <button class="button button-secondary lesson-complete-toggle" data-lesson-id={lesson.data.id}>Mark lesson complete</button>
+          <button class="button button-secondary lesson-complete-toggle" data-lesson-id={lesson.data.id} disabled>Mark lesson complete</button>
           <a class="button button-secondary" href={`${base}progress`}>View progress</a>
         </div>
+        <p class="muted small" role="status" id="lesson-save-status" hidden></p>
         <div id="lesson-complete-next" class="lesson-complete-next reward-state-card" hidden>
           <div class="reward-state-head"><span class="reward-state-mark">✓</span><strong>Lesson completed</strong></div>
           <p id="lesson-complete-saved" class="muted small">Saved on this device. Keep the path moving with one quiet next step.</p>
@@ -271,37 +272,51 @@ const bestFor = lesson.data.skill === 'abacus-orientation'
     const lessonKey = 'soroban-dojo:completed-lessons';
     const button = document.querySelector('.lesson-complete-toggle');
     const nextPanel = document.getElementById('lesson-complete-next');
+    const saveStatus = document.getElementById('lesson-save-status');
+    const report = (text) => {
+      saveStatus.hidden = !text;
+      saveStatus.textContent = text;
+    };
     const readLessons = () => {
       try {
-        const value = JSON.parse(localStorage.getItem(lessonKey) || '[]');
-        return Array.isArray(value) ? value : [];
+        const value = JSON.parse(localStorage.getItem(lessonKey) ?? '[]');
+        return Array.isArray(value) && value.every(id => typeof id === 'string') ? value : null;
       } catch {
-        return [];
+        return null;
       }
     };
-    const syncWritableState = (writable) => { if (button) button.disabled = !writable; };
-    if (document.documentElement.dataset.storageWritable) {
-      syncWritableState(document.documentElement.dataset.storageWritable === 'true');
-    }
-    window.addEventListener('soroban:storage-ready', (event) => syncWritableState(event.detail?.writable === true));
     const syncLabel = () => {
       const current = readLessons();
-      const done = current.includes(lessonId);
+      const writable = document.documentElement.dataset.storageWritable === 'true';
+      button.disabled = !writable || !current;
+      report(writable && !current ? 'Saved lessons could not be read. Your existing record is protected.' : '');
+      const done = current?.includes(lessonId) ?? false;
       button.textContent = done ? 'Mark lesson incomplete' : 'Mark lesson complete';
       button.setAttribute('aria-pressed', String(done));
+      if (!done && nextPanel.contains(document.activeElement)) button.focus({ preventScroll: true });
       if (nextPanel) nextPanel.hidden = !done;
     };
+    window.addEventListener('soroban:storage-ready', syncLabel);
+    window.addEventListener('storage', event => {
+      if (event.key === lessonKey || event.key === null) syncLabel();
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) syncLabel(); });
     button?.addEventListener('click', () => {
       if (document.documentElement.dataset.storageWritable !== 'true') return;
       const current = readLessons();
+      if (!current) return syncLabel();
       const wasDone = current.includes(lessonId);
+      if (wasDone !== (button.getAttribute('aria-pressed') === 'true')) return syncLabel();
       const next = wasDone ? current.filter((entry) => entry !== lessonId) : [...current, lessonId];
-      try { localStorage.setItem(lessonKey, JSON.stringify(next)); } catch { return; }
+      try { localStorage.setItem(lessonKey, JSON.stringify(next)); } catch {
+        report('Could not save this change. Check browser storage and try again.');
+        return;
+      }
       syncLabel();
       if (!wasDone && nextPanel) {
-        nextPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        nextPanel.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
         nextPanel.setAttribute('tabindex', '-1');
-        nextPanel.focus();
+        nextPanel.focus({ preventScroll: true });
       }
     });
     syncLabel();
