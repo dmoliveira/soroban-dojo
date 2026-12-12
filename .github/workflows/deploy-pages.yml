@@ -15,7 +15,8 @@ concurrency:
 jobs:
   build:
     if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    # Keep browser jobs on a supported Playwright image.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -98,7 +99,7 @@ jobs:
     name: Verify deployed release
     if: ${{ needs.deploy.result == 'success' && needs.deploy.outputs.page_url != '' }}
     needs: deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
