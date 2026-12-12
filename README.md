@@ -44,6 +44,7 @@ Use `npm run test:e2e:live` only for an explicit broad test of the deployed GitH
 - `lessons`, `exercises`, `levels`, and audience paths for learning
 - **Practice all steps** on a worked example to carry the previous answer into each new step. Retry a step from that starting value. With a bead focused, press **H** for guidance or **N** to continue after a correct answer.
 - `practice`, `daily-drills`, `worksheets`, `mini-games`, and `boss-rounds` for training
+- Daily packs combine two formats. Enter checks a drill and advances after a correct response. Retry missed or revealed drills without changing your first-try count. These warm-ups stay on the page and do not count toward mastery.
 - `progress` and `study-plan` for local recommendations and review
 - `privacy`, `about`, `support`, and `releases` for project information
 

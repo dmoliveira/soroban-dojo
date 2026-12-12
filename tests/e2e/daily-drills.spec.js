@@ -133,3 +133,31 @@ test('daily answer reveals retain focus and announce one synchronized state', as
   await expect(page.locator('.daily-reveal-answer[aria-expanded="true"]')).toHaveCount(8);
   await expect(page.locator('#daily-generate-status')).toHaveText('All 8 answers revealed.');
 });
+
+test('retry keeps independent solves and cannot promote assisted checks', async ({ page }) => {
+  await page.goto('daily-drills');
+  const inputs = page.locator('#daily-drill-list input');
+  const score = page.locator('#daily-score');
+  const values = (await page.locator('.daily-answer').allTextContents()).map(text => text.split(': ')[1]);
+  await inputs.first().press('Enter');
+  await expect(inputs.first()).toBeFocused();
+  await inputs.first().fill('999');
+  await inputs.first().press('Enter');
+  await expect(inputs.first()).toHaveAttribute('aria-invalid', 'true');
+  await page.locator('.daily-reveal-answer').nth(1).click();
+  for (const i of [0, 1, 2]) {
+    await inputs.nth(i).fill(values[i]);
+    await inputs.nth(i).press('Enter');
+    await expect(inputs.nth(i + 1)).toBeFocused();
+  }
+  await expect(score).toContainText('3 of 8 solved · 1 correct');
+  await page.locator('#daily-retry').click();
+  await expect(inputs.first()).toBeFocused();
+  await expect(inputs.nth(1)).toHaveValue('');
+  await expect(inputs.nth(2)).toHaveValue(values[2]);
+  await expect(page.locator('#daily-answer-2')).toBeHidden();
+  await expect(score).toContainText('1 of 8 solved · 1 correct');
+  await inputs.first().fill(values[0]);
+  await inputs.first().press('Enter');
+  await expect(score).toContainText('2 of 8 solved · 1 correct');
+});

@@ -52,7 +52,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     </div>
       <div class="subtle-panel daily-drill-summary-card">
         <strong>Session cue</strong>
-        <p class="muted small">Generate one pack, solve it calmly, then print or reveal only when you need support.</p>
+        <p class="muted small">Type an answer and press Enter to check it. Correct answers move you to the next unfinished drill.</p>
+        <a href="#daily-board" class="button button-secondary">Go to drills</a>
       </div>
   </div>
 
@@ -74,7 +75,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     </div>
   </section>
 
-  <section class="panel daily-drill-board">
+  <section class="panel daily-drill-board" id="daily-board" tabindex="-1">
     <div class="section-head">
       <div>
         <p class="eyebrow">Drill board</p>
@@ -82,7 +83,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       </div>
       <span class="badge">Attempt first</span>
     </div>
+    <p class="muted small no-print">These checks are for practice only. You can try again or reveal an answer at any time.</p>
+    <p id="daily-score" class="no-print" role="status" tabindex="-1"></p>
     <ol id="daily-drill-list" class="list-clean"></ol>
+    <button class="button button-secondary" id="daily-retry" hidden>Retry missed or revealed drills</button>
   </section>
 </section>
 
@@ -148,6 +152,20 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   .daily-guidance-alternates > span { text-transform:none; letter-spacing:0; }
 
   .daily-drill-board .section-head { margin-bottom: 1rem; }
+  #daily-board { scroll-margin-top: 6rem; }
+  #daily-drill-list :global(li) { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; break-inside:avoid; }
+  #daily-drill-list :global(strong) { flex:1 1 15rem; }
+  #daily-drill-list :global(.input) { width:6rem; min-width:0; scroll-margin-block:7rem; }
+  #daily-drill-list :global([role=status]) { flex-basis:100%; }
+  #daily-drill-list :global([role=status]:empty) { display:none; }
+  #daily-drill-list :global(li[data-correct]) { border-color:var(--success); }
+  #daily-retry { margin-top:1rem; }
+  @media print {
+    .daily-drill-command-deck, .daily-drill-hero-brand { display:none; }
+    .daily-drill-hero, .daily-drill-hero-stats { display:block; }
+    #daily-drill-list :global(li) { padding:.55rem; }
+    #daily-drill-list :global(strong::after) { content:"  ________"; }
+  }
 
   @media (max-width: 900px) {
     .daily-drill-hero { grid-template-columns: 1fr; }
@@ -304,10 +322,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
           archetype: 'Ladder day',
           copy: 'Climb complement pairs in a steadier order so blocked moves feel smaller and more familiar.',
           drills: [
-            () => ({ prompt: 'Complete this ladder to 10: 2, 4, 6, ?', answer: 4 }),
-            () => ({ prompt: 'Complete this ladder to 10: 9, 8, 7, ?', answer: 3 }),
-            () => ({ prompt: 'Complete this ladder to 5: 1, 2, 3, ?', answer: 2 }),
-            () => ({ prompt: 'Complete this ladder to 5: 4, 3, 2, ?', answer: 3 }),
+            () => ({ prompt: '6 + ? = 10', answer: 4 }),
+            () => ({ prompt: '? + 7 = 10', answer: 3 }),
+            () => ({ prompt: '3 + ? = 5', answer: 2 }),
+            () => ({ prompt: '? + 2 = 5', answer: 3 }),
           ],
         },
       ],
@@ -439,10 +457,61 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     };
   };
 
-  const buildDailyItems = (archetype, rng, selectedLevel, count = 8) => {
-    const source = archetype.drillsByLevel?.[selectedLevel] || archetype.drills;
-    const factories = shuffle(source, rng);
-    return Array.from({ length: count }, (_, index) => factories[index % factories.length]());
+  // Lead with today's focus, then practice the same skill in a second format.
+  const buildDailyItems = ({ pack, archetype, rng, selectedLevel }) =>
+    [archetype, ...pack.archetypes.filter(other => other !== archetype)]
+      .flatMap(group => shuffle(group.drillsByLevel?.[selectedLevel] || group.drills, rng))
+      .map(make => make());
+
+  let drills = [];
+  const score = byId('daily-score');
+  const retry = byId('daily-retry');
+  const updateScore = () => {
+    const solved = drills.filter(row => row.correct).length;
+    const first = drills.filter(row => row.firstCorrect).length;
+    score.textContent = `${solved} of ${drills.length} solved · ${first} correct on the first try without help`;
+    retry.hidden = !drills.some(row => row.review);
+  };
+  const check = (row) => {
+    const value = row.input.value.trim();
+    if (!/^\d+$/.test(value)) {
+      row.feedback.textContent = 'Enter a whole number first.';
+      row.input.focus();
+      return;
+    }
+    row.correct = Number(value) === row.item.answer;
+    row.firstCorrect ??= row.correct;
+    row.li.toggleAttribute('data-correct', row.correct);
+    row.input.setAttribute('aria-invalid', String(!row.correct));
+    if (!row.correct) {
+      row.review = true;
+      row.feedback.textContent = 'Try again. Check the prompt and your digits.';
+      row.input.focus();
+      row.input.select();
+    } else {
+      row.feedback.textContent = 'Correct.';
+    }
+    updateScore();
+    if (row.correct) {
+      const index = drills.indexOf(row);
+      const next = drills.find((other, i) => i > index && !other.correct) || drills.find(other => !other.correct);
+      (next?.input || score).focus();
+    }
+  };
+  retry.onclick = () => {
+    const missed = drills.filter(row => row.review);
+    for (const row of missed) {
+      row.review = row.correct = false;
+      row.input.value = row.feedback.textContent = '';
+      row.input.removeAttribute('aria-invalid');
+      row.li.removeAttribute('data-correct');
+      row.answer.hidden = true;
+      row.reveal.setAttribute('aria-expanded', 'false');
+      row.reveal.setAttribute('aria-label', row.revealLabel);
+      row.reveal.textContent = 'Reveal answer';
+    }
+    updateScore();
+    missed[0]?.input.focus();
   };
 
   const syncActionAvailability = () => {
@@ -452,6 +521,12 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   };
 
   const markDailyAnswerRevealed = (button) => {
+    const row = drills.find(row => row.reveal === button);
+    if (!row.correct) {
+      row.firstCorrect ??= false;
+      row.review = true;
+      retry.hidden = false;
+    }
     button.setAttribute('aria-expanded', 'true');
     button.setAttribute('aria-label', button.getAttribute('aria-label')?.replace(/^Reveal answer/, 'Answer revealed') || 'Answer revealed');
     button.textContent = 'Answer revealed';
@@ -474,7 +549,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   }
 
   const renderPack = () => {
-    const { selectedLevel, target, content, archetype, rng, seed } = resolvePack();
+    const pack = resolvePack();
+    const { selectedLevel, target, content, archetype, seed } = pack;
     const routeLinks = { lesson: content.lesson, exercise: content.exercise, worksheet: content.worksheet };
     const primaryStep = unfinishedStep || 'exercise';
     const primaryHref = routeLinks[primaryStep];
@@ -511,8 +587,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         : `This ${target} pack at ${selectedLevel} follows the current local review profile. ${formatReviewBasis(reviewProfile)} Try each prompt before revealing the answer.`;
     const list = byId('daily-drill-list');
     list.replaceChildren();
-    const dailyItems = buildDailyItems(archetype, rng, selectedLevel);
-    dailyItems.forEach((item, index) => {
+    const dailyItems = buildDailyItems(pack);
+    drills = dailyItems.map((item, index) => {
       const li = document.createElement('li');
       const strong = document.createElement('strong');
       strong.textContent = `${index + 1}. ${item.prompt}`;
@@ -533,9 +609,40 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         markDailyAnswerRevealed(reveal);
         byId('daily-generate-status').textContent = `Drill ${index + 1} answer revealed: ${item.answer}.`;
       });
-      li.append(strong, reveal, answer);
+      const input = document.createElement('input');
+      input.className = 'input no-print';
+      input.inputMode = 'numeric';
+      input.autocomplete = 'off';
+      input.setAttribute('aria-label', `Answer for drill ${index + 1}: ${item.prompt}`);
+      const verify = document.createElement('button');
+      verify.className = 'button';
+      verify.type = 'button';
+      verify.textContent = 'Check';
+      verify.setAttribute('aria-label', `Check drill ${index + 1}`);
+      const feedback = document.createElement('span');
+      feedback.className = 'small no-print';
+      feedback.setAttribute('role', 'status');
+      feedback.id = `daily-feedback-${index + 1}`;
+      input.setAttribute('aria-describedby', feedback.id);
+      const row = { li, item, input, feedback, answer, reveal, revealLabel: reveal.getAttribute('aria-label') };
+      verify.onclick = () => check(row);
+      input.onkeydown = event => {
+        if (event.key === 'Enter' && !event.repeat && !event.isComposing) check(row);
+      };
+      input.oninput = () => {
+        feedback.textContent = '';
+        input.removeAttribute('aria-invalid');
+        if (row.correct) {
+          row.correct = false;
+          li.removeAttribute('data-correct');
+          updateScore();
+        }
+      };
+      li.append(strong, input, verify, reveal, answer, feedback);
       list.appendChild(li);
+      return row;
     });
+    updateScore();
     byId('daily-generate-status').textContent = `Generated ${dailyItems.length} ${target} prompts for ${selectedLevel}.`;
     syncActionAvailability();
   };
