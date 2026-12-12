@@ -43,6 +43,13 @@ test('worked soroban visuals preserve authored chronology', async ({ page }) => 
   await expect(page.locator('.bead-tools')).toContainText('Correct! You built 24.');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('.bead-tools')).toContainText('Current value: 20');
+  await page.locator('[data-redo]').click();
+  await page.getByRole('button', { name: 'Continue to 31' }).click();
+  await expect(page.locator('.bead-tools')).toContainText('Current value: 24. Add 7.');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Ones: five bead' })).toBeFocused();
+  await page.getByRole('button', { name: 'Step 1 24' }).click();
+  await page.getByRole('button', { name: 'Build it yourself' }).click();
   await page.getByRole('button', { name: 'Show example' }).click();
   await expect(page.locator('.soroban-board')).toHaveAccessibleName(/value 24$/);
 });

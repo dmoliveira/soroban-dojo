@@ -52,6 +52,8 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     <div class="button-row">
       <button class="button" type="button" data-try>Build it yourself</button>
       <button class="button button-secondary" type="button" data-undo hidden>Undo</button>
+      <button class="button button-secondary" type="button" data-redo hidden>Redo</button>
+      <button class="button" type="button" data-next-step hidden>Next step</button>
       <button class="button button-secondary" type="button" data-show hidden>Show example</button>
     </div>
   </div>
@@ -88,12 +90,17 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     const status = tools.querySelector<HTMLElement>('[role=status]')!;
     const build = tools.querySelector<HTMLButtonElement>('[data-try]')!;
     const undo = tools.querySelector<HTMLButtonElement>('[data-undo]')!;
+    const redo = tools.querySelector<HTMLButtonElement>('[data-redo]')!;
+    const nextStep = tools.querySelector<HTMLButtonElement>('[data-next-step]')!;
     const show = tools.querySelector<HTMLButtonElement>('[data-show]')!;
     let active = steps.at(-1);
     let target = Number(panel.dataset.value);
     let editing = false;
     let value = target;
     const history: number[] = [];
+    const future: number[] = [];
+    const keys = rods.map(rod => Array.from(rod.querySelectorAll('button')));
+    const following = () => active && steps[steps.indexOf(active) + 1];
 
     function paint(next: number) {
       value = next;
@@ -102,7 +109,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
         const state = digitToRodState(Number(digits[i]));
         rod.setAttribute('aria-hidden', String(!editing));
         rod.querySelector('strong')!.textContent = digits[i];
-        rod.querySelectorAll('button').forEach((bead, j) => {
+        keys[i].forEach((bead, j) => {
           const on = j === 0 ? state.upperActive : j <= state.lowerActive;
           bead.disabled = !editing;
           bead.classList.toggle('active', on);
@@ -113,12 +120,16 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
       board.setAttribute('aria-label', `${panel.dataset.label}: value ${value}`);
       panel.querySelector('[data-readout]')!.textContent = `Value ${value} · ${numberToKanji(value)}`;
       steps.forEach(step => step.setAttribute('aria-pressed', String(step === active)));
-      undo.hidden = show.hidden = !editing;
+      undo.hidden = redo.hidden = show.hidden = !editing;
       undo.disabled = history.length === 0;
+      redo.disabled = future.length === 0;
+      const nextTarget = following()?.dataset.step;
+      nextStep.hidden = !editing || value !== target || !nextTarget;
+      if (nextTarget) nextStep.textContent = `Continue to ${nextTarget} →`;
       build.textContent = editing ? 'Clear beads' : 'Build it yourself';
       if (editing) {
         status.textContent = value === target ? `Correct! You built ${target}.` :
-          `Build ${target}. Current value: ${value}. Tap the upper bead for five, or a lower bead for one to four.`;
+          `Build ${target}. Current value: ${value}. ${value < target ? 'Add' : 'Subtract'} ${Math.abs(target-value)}. Use the upper bead for five or a lower bead for one to four. Arrow keys move between beads.`;
       } else {
         const hint = steps.length > 1 ? 'Select any step to replay it. ' : '';
         status.textContent = `${hint}Only beads touching the beam count. ${value} = ${Array.from(digits, (d, i) => `${d} × ${10 ** (digits.length-i-1)}`).join(' + ')}.`;
@@ -127,9 +138,26 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
 
     function example() {
       editing = false;
-      history.length = 0;
+      history.length = future.length = 0;
       paint(target);
     }
+    function move(next: number) {
+      if (next !== value) {
+        if (history.length === 50) history.shift();
+        history.push(value);
+        future.length = 0;
+      }
+      paint(next);
+    }
+    nextStep.onclick = () => {
+      const step = following();
+      if (!step) return;
+      active = step;
+      target = Number(step.dataset.step);
+      history.length = future.length = 0;
+      paint(value);
+      keys[0][0].focus();
+    };
     steps.forEach(step => {
       step.disabled = false;
       step.onclick = () => {
@@ -139,25 +167,48 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
       };
     });
     build.onclick = () => {
-      if (editing && value) history.push(value);
-      editing = true;
-      paint(0);
-      board.querySelector('button')!.focus();
+      if (editing) move(0);
+      else {
+        editing = true;
+        paint(0);
+      }
+      keys[0][0].focus();
     };
     show.onclick = () => { example(); build.focus(); };
     undo.onclick = () => {
+      const focused = document.activeElement === undo;
+      future.push(value);
       paint(history.pop() ?? 0);
-      if (undo.disabled) build.focus();
+      if (undo.disabled && focused) redo.focus();
     };
-    rods.forEach((rod, i) => {
+    redo.onclick = () => {
+      const focused = document.activeElement === redo;
+      history.push(value);
+      paint(future.pop() ?? 0);
+      if (redo.disabled && focused) undo.focus();
+    };
+    keys.forEach((buttons, i) => {
       const place = 10 ** (rods.length - i - 1);
-      rod.querySelectorAll('button').forEach((bead, j) => {
+      buttons.forEach((bead, j) => {
+        bead.onkeydown = event => {
+          const { key, ctrlKey, metaKey, shiftKey } = event;
+          if ((ctrlKey || metaKey) && key.toLowerCase() === 'z') {
+            event.preventDefault();
+            (shiftKey ? redo : undo).click();
+            return;
+          }
+          if (ctrlKey || metaKey || event.altKey) return;
+          const delta = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+          if (!(key in delta)) return;
+          event.preventDefault();
+          const [x,y] = delta[key as keyof typeof delta];
+          keys[i+x]?.[j+y]?.focus();
+        };
         bead.onclick = () => {
           const digit = Math.floor(value / place) % 10;
           const state = digitToRodState(digit);
           const next = j === 0 ? toggleUpperBead(state) : pressLowerBead(state, j);
-          history.push(value);
-          paint(value + (rodStateToDigit(next) - digit) * place);
+          move(value + (rodStateToDigit(next) - digit) * place);
         };
       });
     });
