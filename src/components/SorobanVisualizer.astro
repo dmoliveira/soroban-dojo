@@ -118,11 +118,24 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     const history: number[] = [];
     const future: number[] = [];
     const keys = rods.map(rod => Array.from(rod.querySelectorAll('button')));
+    const places = rods.map((_, i) => 10 ** (rods.length - i - 1));
     const digits = rods.map(rod => rod.querySelector('strong')!);
     let cursor = keys[0][0];
     const following = () => active && steps[steps.indexOf(active) + 1];
 
-    function paint(next: number) {
+    function afterPress(rod: number, bead: number) {
+      const place = places[rod];
+      const digit = Math.floor(value / place) % 10;
+      const state = digitToRodState(digit);
+      const next = bead === 0 ? toggleUpperBead(state) : pressLowerBead(state, bead);
+      return value + (rodStateToDigit(next) - digit) * place;
+    }
+    function equation(before: number, after: number) {
+      return `${before} ${after > before ? '+' : '−'} ${Math.abs(after - before)} = ${after}.`;
+    }
+
+    function paint(next: number, explain = false) {
+      const change = explain && value !== next ? `${equation(value, next)} ` : '';
       value = next;
       const display = String(value).padStart(rods.length, '0');
       hint.hidden = !editing || value === target;
@@ -168,7 +181,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
       if (editing) {
         const progress = fullSequence ? `Step ${index + 1} of ${steps.length}. ` : '';
         const finished = fullSequence && !following() ? ' Sequence complete!' : '';
-        status.textContent = progress + (value === target ? `Correct! You built ${target}.${finished}` :
+        status.textContent = progress + change + (value === target ? `Correct! You built ${target}.${finished}` :
           `Build ${target}. Current value: ${value}. ${value < target ? 'Add' : 'Subtract'} ${Math.abs(target-value)}. Use the upper bead for five or a lower bead for one to four.`);
       } else {
         const hint = steps.length > 1 ? 'Select any step to replay it. ' : '';
@@ -189,7 +202,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
         history.push(value);
         future.length = 0;
       }
-      paint(next);
+      paint(next, true);
     }
     if (sequence) sequence.onclick = () => {
       fullSequence = editing = true;
@@ -233,12 +246,12 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     show.onclick = () => { example(); build.focus(); };
     hint.onclick = () => {
       for (let i = 0; i < keys.length; i++) {
-        const place = 10 ** (keys.length - i - 1);
+        const place = places[i];
         const bead = nextBead(Math.floor(value / place) % 10, Math.floor(target / place) % 10);
         if (bead === null) continue;
         const button = keys[i][bead];
         const motion = button.classList.contains('active') ? 'away from' : 'toward';
-        status.textContent = `Build ${target}. ${button.getAttribute('aria-label')} — move ${motion} the beam. Press Space or tap the highlighted bead.`;
+        status.textContent = `Build ${target}. ${button.getAttribute('aria-label')} — move ${motion} the beam. ${equation(value, afterPress(i, bead))} Press Space or tap the highlighted bead.`;
         button.classList.add('suggested');
         suggested = button;
         button.focus();
@@ -248,17 +261,16 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
     undo.onclick = () => {
       const focused = document.activeElement === undo;
       future.push(value);
-      paint(history.pop() ?? 0);
+      paint(history.pop() ?? 0, true);
       if (undo.disabled && focused) redo.focus();
     };
     redo.onclick = () => {
       const focused = document.activeElement === redo;
       history.push(value);
-      paint(future.pop() ?? 0);
+      paint(future.pop() ?? 0, true);
       if (redo.disabled && focused) undo.focus();
     };
     keys.forEach((buttons, i) => {
-      const place = 10 ** (rods.length - i - 1);
       buttons.forEach((bead, j) => {
         bead.onfocus = () => {
           cursor.tabIndex = -1;
@@ -267,6 +279,10 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
         };
         bead.onkeydown = event => {
           const { key, ctrlKey, metaKey, shiftKey } = event;
+          if (key === 'Enter' && event.repeat) {
+            event.preventDefault();
+            return;
+          }
           if ((ctrlKey || metaKey) && key.toLowerCase() === 'z') {
             event.preventDefault();
             (shiftKey ? redo : undo).click();
@@ -292,12 +308,7 @@ const rods = Array.from(String(value).padStart(width, '0'), digit => digitToRodS
           const [x,y] = delta[key as keyof typeof delta];
           keys[i+x]?.[j+y]?.focus();
         };
-        bead.onclick = () => {
-          const digit = Math.floor(value / place) % 10;
-          const state = digitToRodState(digit);
-          const next = j === 0 ? toggleUpperBead(state) : pressLowerBead(state, j);
-          move(value + (rodStateToDigit(next) - digit) * place);
-        };
+        bead.onclick = () => move(afterPress(i, j));
       });
     });
     tools.hidden = false;
