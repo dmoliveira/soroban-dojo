@@ -11,20 +11,20 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <section class="home-studio-hero panel" style={`--home-mist:url('${base}graphics/worksheet-mist.svg')`}>
     <div class="home-studio-grid">
       <div class="home-studio-brand">
-        <div class="home-studio-mark" aria-hidden="true">
-          <img class="theme-decoration" src={`${base}graphics/sakura-mark.svg`} alt="" />
-        </div>
         <div class="content-prose">
-          <p class="eyebrow">Soroban Dojo · calm learning</p>
-          <h1>Choose one clear route. Begin with one small win.</h1>
-          <p>Learn to read the Japanese abacus, move the beads, and solve sums in your head. Each lesson pairs a demonstration with a short exercise.</p>
+          <p class="eyebrow">Soroban Dojo · そろばん</p>
+          <h1>Learn the abacus, one bead at a time.</h1>
+          <p>Watch a demonstration, move the beads and try a short exercise. Build up to solving sums in your head.</p>
           <div class="hero-actions home-hero-actions">
             <a class="button" href={`${base}start-here`}>Take the best next step</a>
             <a class="button button-secondary" href={`${base}practice`}>Start focused practice</a>
           </div>
         </div>
       </div>
-      <ContinuityNextAction surface="home" />
+      <div class="home-lesson">
+        <img src={`${base}soroban-dojo.webp`} width="960" height="480" alt="" />
+        <ContinuityNextAction surface="home" />
+      </div>
     </div>
     <div class="home-studio-stats">
       <a class="subtle-panel home-studio-stat" href={`${base}lessons?level=L0`}><span>New to soroban?</span><strong>Learn the beads →</strong></a>
@@ -85,15 +85,16 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     }
     .home-studio-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,0.85fr); gap:1rem; align-items:center; }
     .home-studio-brand { display:flex; gap:1rem; align-items:flex-start; }
-    .home-studio-brand .content-prose { gap:.6rem; }
+    .home-studio-brand .content-prose { gap:1rem; padding:clamp(.25rem,2vw,1.6rem); }
     .home-studio-brand .content-prose > * { margin:0; }
-    .home-studio-brand h1 { font-size:clamp(1.8rem,8vw,2.3rem); line-height:1.15; }
-    .home-studio-mark { width:4.5rem; height:4.5rem; border-radius:1.5rem; background:color-mix(in srgb, var(--panel-raised) 80%, transparent); display:grid; place-items:center; box-shadow:0 12px 32px color-mix(in srgb, var(--accent) 12%, transparent); flex:0 0 auto; }
-    .home-studio-mark img { width:3.25rem; height:3.25rem; }
+    .home-studio-brand h1 { font-size:clamp(2.4rem,4.25vw,3.8rem); line-height:1.04; letter-spacing:-.05em; text-wrap:balance; }
+    .home-lesson { display:grid; gap:.75rem; min-width:0; }
+    .home-lesson img { width:100%; height:auto; aspect-ratio:2.35; object-fit:cover; border-radius:var(--radius); }
     .home-hero-actions { margin-top: 0.5rem; }
     .home-studio-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.85rem; }
     .home-studio-stat { display:grid; gap:0.35rem; color:inherit; text-decoration:none; }
-    .home-studio-stat:hover strong { text-decoration:underline; }
+    .home-studio-stat:is(:hover,:focus-visible) { border-color:var(--accent); }
+    .home-studio-stat:is(:hover,:focus-visible) strong { text-decoration:underline; text-underline-offset:.25em; }
     .home-studio-stat span { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent); }
     .home-secondary-tools { margin-top: 0; }
     @media (max-width: 900px) {
@@ -101,7 +102,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       .home-studio-stats { grid-template-columns:1fr; }
     }
     @media (max-width:600px) {
-      .home-studio-mark { display:none; }
+      .home-studio-brand .content-prose { gap:.6rem; padding:0; }
+      .home-studio-brand h1 { font-size:clamp(1.8rem,8vw,2.5rem); }
+      .home-lesson img { aspect-ratio:2.7; }
+      .home-studio-stat { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:.85rem; }
     }
   </style>
 </BaseLayout>

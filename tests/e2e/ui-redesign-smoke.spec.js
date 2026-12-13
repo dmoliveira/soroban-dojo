@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('home prioritizes one calm next step', async ({ page }) => {
   await page.goto('');
 
-  await expect(page.getByRole('heading', { level: 1, name: /choose one clear route/i })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /learn the abacus/i })).toBeVisible();
   await expect(page.getByRole('link', { name: /take the best next step/i })).toHaveCount(1);
   await expect(page.getByRole('link', { name: /take the best next step/i })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: /pick the route that fits the learner first/i })).toBeVisible();
