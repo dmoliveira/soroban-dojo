@@ -1,0 +1,73 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<section class="sample" aria-label="Try one abacus rod" style={`--photo:url('${base}/soroban-dojo.webp')`}>
+  <div class="rod" role="group" aria-label="Move beads toward or away from the bar">
+    <button type="button" class="upper" aria-label="Five bead" aria-pressed="true"></button>
+    <div class="bar"></div>
+    {[1, 2, 3, 4].map(n =>
+      <button type="button" aria-label={`One bead ${n} of 4`} aria-pressed={n === 1 ? 'true' : 'false'}></button>
+    )}
+  </div>
+  <div class="sum">
+    <span>Try it · Make 7</span>
+    <div role="status" aria-atomic="true">
+      <strong>6</strong>
+      <b>5 + 1</b>
+      <p>Tap the next bead below the bar.</p>
+    </div>
+    <button type="button" class="reset">Reset rod</button>
+  </div>
+</section>
+
+<script>
+  const rod = document.querySelector('.sample')!;
+  const [upper, ...lower] = rod.querySelectorAll<HTMLButtonElement>('.rod button');
+  let five = 5;
+  let ones = 1;
+  function paint() {
+    upper.setAttribute('aria-pressed', String(five > 0));
+    lower.forEach((button, i) => button.setAttribute('aria-pressed', String(i < ones)));
+    rod.querySelector('strong')!.textContent = String(five + ones);
+    rod.querySelector('b')!.textContent = `${five} + ${ones}`;
+    rod.querySelector('p')!.textContent = !five ? 'Move the top bead down for five.'
+      : ones === 2 ? 'Seven! Can you make nine?' : ones === 4 ? 'Nine! Try making seven again.'
+      : ones > 2 ? 'Move a lower bead away.' : 'Tap a lower bead to add ones.';
+  }
+  upper.addEventListener('click', () => { five = five ? 0 : 5; paint(); });
+  lower.forEach((button, i) => button.addEventListener('click', () => {
+    ones = i < ones ? i : i + 1;
+    paint();
+  }));
+  rod.querySelector('.reset')!.addEventListener('click', () => { five = ones = 0; paint(); });
+</script>
+
+<style>
+  .sample {
+    display: grid; grid-template-columns: minmax(78px, .75fr) minmax(108px, 1fr);
+    align-items: center; gap: clamp(12px, 2vw, 28px); padding: clamp(14px, 3vw, 40px);
+    border-radius: var(--radius); color: var(--on-action);
+    background: linear-gradient(110deg, transparent, var(--action-strong) 52%), var(--photo) center/cover;
+    box-shadow: var(--shadow);
+  }
+  .rod { display: grid; justify-items: center; position:relative; padding: 0 6px 23px;
+    background: linear-gradient(90deg, transparent calc(50% - 3px), var(--lantern-end) 49%, var(--lantern-start) 50%, var(--lantern-end) calc(50% + 3px), transparent 0), var(--action-strong);
+    border: 6px solid var(--bead-border); border-radius: 9px; box-shadow: var(--shadow-soft); }
+  .bar { width: calc(100% + 14px); height: 10px; margin-top: 23px; background: var(--bead); box-shadow: 0 2px var(--bead-border); }
+  .sample button { cursor: pointer; color: inherit; background: none; border: none; padding: 0; font: inherit; }
+  .sample button:focus-visible { outline: 3px solid var(--on-action); outline-offset: 2px; z-index: 1; }
+  .rod button { width: 100%; max-width: 104px; height: 40px; transform: translateY(23px); }
+  .rod .upper, .rod button[aria-pressed=true] { transform: none; }
+  .rod .upper[aria-pressed=true] { transform: translateY(23px); }
+  .rod button::before { content: ""; display: block; height: 96%;
+    clip-path: polygon(25% 0,75% 0,100% 44%,100% 56%,75% 100%,25% 100%,0 56%,0 44%);
+    background: linear-gradient(var(--lantern-start), var(--bead) 46%, var(--bead-border) 49%, var(--lantern-end)); }
+  .rod button[aria-pressed=true]::before { background: linear-gradient(var(--blossom-edge), var(--bead-active) 46%, var(--bead-active-border) 49%, var(--bead-active)); }
+  @media (prefers-reduced-motion:no-preference) { .rod button { transition: transform .16s ease; } }
+  .sum > span { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+  .sum strong { display: block; font: 500 clamp(4rem, 7vw, 6rem)/1.1 Georgia,serif; }
+  .sum b { color: var(--accent); background: var(--panel); padding: .15rem .6rem; border-radius: .38rem; font-size: 1.25rem; }
+  .sum p { font-size: .93rem; margin: .75rem 0; min-height: 3lh; color: inherit; }
+  .sum .reset { min-height: 42px; padding: .4rem .75rem; border: 1px solid currentColor; border-radius: 9px; font-size: .9rem; }
+  @media (max-width: 380px) { .sample { padding: 12px 8px; gap: 8px; grid-template-columns: .72fr 1fr; } }
+</style>

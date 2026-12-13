@@ -2,6 +2,7 @@
 import PathCards from '../components/PathCards.astro';
 import LevelGrid from '../components/LevelGrid.astro';
 import ContinuityNextAction from '../components/ContinuityNextAction.astro';
+import FirstRod from '../components/FirstRod.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
@@ -14,18 +15,16 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         <div class="content-prose">
           <p class="eyebrow">Soroban Dojo · そろばん</p>
           <h1>Learn the abacus, one bead at a time.</h1>
-          <p>Watch a demonstration, move the beads and try a short exercise. Build up to solving sums in your head.</p>
+          <p>Beads count when they touch the middle bar. Try making seven on one rod, then learn to add and subtract.</p>
           <div class="hero-actions home-hero-actions">
             <a class="button" href={`${base}start-here`}>Take the best next step</a>
             <a class="button button-secondary" href={`${base}practice`}>Start focused practice</a>
           </div>
         </div>
       </div>
-      <div class="home-lesson">
-        <img src={`${base}soroban-dojo.webp`} width="960" height="480" alt="" />
-        <ContinuityNextAction surface="home" />
-      </div>
+      <FirstRod />
     </div>
+    <ContinuityNextAction surface="home" />
     <div class="home-studio-stats">
       <a class="subtle-panel home-studio-stat" href={`${base}lessons?level=L0`}><span>New to soroban?</span><strong>Learn the beads →</strong></a>
       <a class="subtle-panel home-studio-stat" href={`${base}exercises`}><span>Review a skill</span><strong>Find an exercise →</strong></a>
@@ -83,13 +82,18 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       background-size: cover;
       background-position: center bottom;
     }
-    .home-studio-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,0.85fr); gap:1rem; align-items:center; }
+    .home-studio-grid { display:grid; grid-template-columns:1.1fr minmax(340px,1fr); gap:1.5rem; align-items:center; }
     .home-studio-brand { display:flex; gap:1rem; align-items:flex-start; }
     .home-studio-brand .content-prose { gap:1rem; padding:clamp(.25rem,2vw,1.6rem); }
     .home-studio-brand .content-prose > * { margin:0; }
     .home-studio-brand h1 { font-size:clamp(2.4rem,4.25vw,3.8rem); line-height:1.04; letter-spacing:-.05em; text-wrap:balance; }
-    .home-lesson { display:grid; gap:.75rem; min-width:0; }
-    .home-lesson img { width:100%; height:auto; aspect-ratio:2.35; object-fit:cover; border-radius:var(--radius); }
+    .home-studio-grid > * { min-width:0; }
+    @media (min-width: 901px) {
+      .home-studio-hero :global(.continuity-next-action) { display:grid; grid-template-columns:1fr auto; column-gap:1.5rem; align-items:center; }
+      .home-studio-hero :global(.continuity-actions) { grid-column:2; grid-row:1/4; max-width:22rem; }
+      .home-studio-hero :global(.continuity-local-note) { grid-column:1/-1; }
+      .home-studio-hero :global(.continuity-next-copy h2) { font-size:1.4rem; }
+    }
     .home-hero-actions { margin-top: 0.5rem; }
     .home-studio-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.85rem; }
     .home-studio-stat { display:grid; gap:0.35rem; color:inherit; text-decoration:none; }
@@ -104,7 +108,6 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     @media (max-width:600px) {
       .home-studio-brand .content-prose { gap:.6rem; padding:0; }
       .home-studio-brand h1 { font-size:clamp(1.8rem,8vw,2.5rem); }
-      .home-lesson img { aspect-ratio:2.7; }
       .home-studio-stat { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:.85rem; }
     }
   </style>
